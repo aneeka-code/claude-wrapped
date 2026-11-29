@@ -1,0 +1,6 @@
+# everything personal lives here: your stats, your config, your page, your video
+out/
+node_modules/
+.DS_Store
+__pycache__/
+tools/*.wav

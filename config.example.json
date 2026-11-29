@@ -1,0 +1,12 @@
+{
+  "name": "Your Name",
+  "signoff": "",
+  "phrase": "one more thing",
+  "also_said": ["double check", "try again", "looks good"],
+  "shipped": [],
+  "shipped_noun": "apps",
+  "copy": {
+    "hook": ["I asked Claude for my year in review.", "It handed me a booster pack."],
+    "build_flavour": "My keyboard has filed for unemployment."
+  }
+}

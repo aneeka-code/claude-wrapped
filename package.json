@@ -1,0 +1,16 @@
+{
+  "name": "claude-wrapped",
+  "version": "1.0.0",
+  "description": "Your year in Claude Code as a holographic booster pack: an interactive page, a video and an image.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "collect": "python3 scripts/collect.py",
+    "build": "python3 scripts/build.py",
+    "render": "node scripts/render.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.48.0"
+  }
+}

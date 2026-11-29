@@ -1,0 +1,153 @@
+{
+ "year": 2026,
+ "tokens": {
+  "input": 4500000,
+  "output": 10200000,
+  "cache_read": 2408000000,
+  "cache_w5": 104000000,
+  "cache_w1": 0
+ },
+ "tokens_total": 2526700000,
+ "models": {
+  "claude-opus-5-5": {
+   "input": 2100000,
+   "output": 5200000,
+   "cache_read": 1480000000,
+   "cache_w5": 61000000,
+   "cache_w1": 0
+  },
+  "claude-sonnet-5-5": {
+   "input": 1300000,
+   "output": 3100000,
+   "cache_read": 690000000,
+   "cache_w5": 30000000,
+   "cache_w1": 0
+  },
+  "claude-haiku-5-5": {
+   "input": 900000,
+   "output": 1200000,
+   "cache_read": 150000000,
+   "cache_w5": 9000000,
+   "cache_w1": 0
+  },
+  "claude-fable-5-2": {
+   "input": 200000,
+   "output": 700000,
+   "cache_read": 88000000,
+   "cache_w5": 4000000,
+   "cache_w1": 0
+  }
+ },
+ "replies": 9412,
+ "sessions": 187,
+ "prompts": 1630,
+ "hours": 142.5,
+ "longest_sitting_h": 5.4,
+ "automated_runs": 3,
+ "active_days": 121,
+ "first_day": "2026-01-06",
+ "last_day": "2026-11-27",
+ "longest_streak": 17,
+ "by_hour": [
+  310,
+  120,
+  40,
+  10,
+  5,
+  8,
+  30,
+  140,
+  420,
+  690,
+  810,
+  760,
+  520,
+  640,
+  790,
+  820,
+  700,
+  560,
+  410,
+  380,
+  450,
+  520,
+  470,
+  380
+ ],
+ "by_month": [
+  90000000,
+  120000000,
+  150000000,
+  170000000,
+  210000000,
+  190000000,
+  240000000,
+  260000000,
+  330000000,
+  399000000,
+  367700000,
+  0
+ ],
+ "by_dow": [
+  1700,
+  1750,
+  1690,
+  1600,
+  1400,
+  700,
+  572
+ ],
+ "night_owl_replies": 485,
+ "weekend_share": 0.135,
+ "tools": {
+  "Bash": 3120,
+  "Read": 2480,
+  "Edit": 1710,
+  "Grep": 690,
+  "Write": 240,
+  "Glob": 210,
+  "Agent": 48,
+  "WebFetch": 31
+ },
+ "mcp_calls": 120,
+ "tool_calls": 8649,
+ "lines_written": 41872,
+ "files_touched": 612,
+ "commits": 212,
+ "agents": 48,
+ "projects": 2,
+ "top_project_share": 0.91,
+ "said": {
+  "please": 310,
+  "thanks": 140,
+  "sorry": 12,
+  "fix": 220,
+  "why": 95,
+  "cool": 40,
+  "again": 130,
+  "question_marks": 700,
+  "exclaims": 90
+ },
+ "top_words": [],
+ "top_phrases": [
+  [
+   "one more thing",
+   118
+  ],
+  [
+   "looks good",
+   96
+  ],
+  [
+   "try again",
+   74
+  ],
+  [
+   "ship it",
+   61
+  ]
+ ],
+ "top_openers": [],
+ "avg_prompt_words": 24.0,
+ "shortest_prompts": []
+}
