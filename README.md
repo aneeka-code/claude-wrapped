@@ -6,6 +6,8 @@ Rip the pack open and every stat is a card you can tilt: tokens, your most valua
 
 ![Four frames from a Claude Wrapped made with sample data](examples/preview.png)
 
+*(Preview made with made-up numbers. Yours will use your own.)*
+
 You get three things:
 
 - **An interactive page** you click through (and can publish as a Claude artifact to share).
@@ -44,8 +46,6 @@ python3 scripts/build.py          # writes out/wrapped.html (open it in a browse
 npm install
 node scripts/render.mjs           # writes out/claude-wrapped-2026.mp4 and .png
 ```
-
-Want to see it before using your own data? `python3 scripts/build.py --sample` builds the page from made-up numbers.
 
 Options:
 
@@ -89,6 +89,10 @@ Then run `build.py` and `render.mjs` again.
 - `template/wrapped.html`: three.js with a custom holographic foil shader. One timeline drives the interactive mode, the play-through and the frame-by-frame render.
 - `scripts/render.mjs`: drives headless Chrome one frame at a time at double size and pipes the frames to ffmpeg.
 - `assets/soundtrack.m4a`: synthesised from scratch with numpy (`tools/soundtrack.py`), no samples.
+
+## Working on the repo itself
+
+`python3 scripts/build.py --sample` builds the page from the made-up numbers in `examples/`, so you can change the design without touching your own data. If you are an AI assistant making someone's Wrapped, skip this and use their data.
 
 ## Credits
 

@@ -9,6 +9,8 @@ Turns the Claude Code transcripts on this machine into a pack of seven holograph
 
 Run every command from this skill's own folder (the one this file is in). Everything personal is written to `out/`, which is git-ignored.
 
+**Start straight away with the user's own data, at step 1.** Do not build, open or show the sample first: `examples/` and `build.py --sample` hold made-up numbers for people developing this repo, and showing them makes it look like someone else's Wrapped. Do not open the preview image either. The first thing the user sees should be their own cards.
+
 ## Privacy rules (these matter more than the steps)
 
 - The stats are read locally. Do not send `out/stats.json`, prompt text, file paths or project names to any outside service.
