@@ -13,6 +13,9 @@ def L(*p, default=None):
         sys.exit(f'Missing {os.path.join(*p)}. Run: python3 scripts/collect.py')
     return json.load(open(f))
 s, P, c = (L('examples', 'sample-stats.json'), L('pricing.json'), L('examples', 'sample-config.json')) if SAMPLE else (L('out', 'stats.json'), L('pricing.json'), L('out', 'config.json', default={}))
+# optional corrections from config, for numbers you know better than the logs do, e.g. {"overrides": {"commits": 1234}}
+for k, v in (c.get('overrides') or {}).items():
+    if k in s and isinstance(v, (int, float)) and not isinstance(v, bool): s[k] = v
 THREE = '0.187.0'   # pinned three.js version, loaded from jsDelivr
 REPO = 'github.com/aneeka-code/claude-wrapped'
 NAMES = {'opus': 'Opus', 'fable': 'Fable', 'sonnet': 'Sonnet', 'haiku': 'Haiku', 'mythos': 'Mythos'}

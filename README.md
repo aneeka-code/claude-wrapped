@@ -67,6 +67,7 @@ Copy `config.example.json` to `out/config.json` and change what you like. Every 
 | `phrase`, `also_said` | Your catchphrase and runners-up (they have to be things you actually typed a lot) |
 | `shipped`, `shipped_noun` | A list of things you shipped. Without it you get the Build Log card: commits, lines written and what Claude spent its time doing |
 | `copy` | Your own jokes and opening line |
+| `overrides` | Correct a number you know better than the logs do, for example `{"commits": 1234}` from your real git history |
 
 Then run `build.py` and `render.mjs` again.
 

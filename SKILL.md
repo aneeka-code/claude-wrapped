@@ -28,6 +28,7 @@ Run every command from this skill's own folder (the one this file is in). Everyt
    - `name`, `signoff`: shown on the cards and the final screen.
    - `phrase`, `also_said`: the catchphrase and runners-up. Each must appear in `top_phrases`.
    - `shipped`, `shipped_noun`: only if the user wants to list things they shipped this year (for example `["Billing revamp", "Search"]` with noun `"features"`). Leave out for the default Build Log card, which works for everyone, including people who spent the year on one project.
+   - `overrides`: correct a stat the logs undercount, e.g. `{"commits": 1234}`. The logs only see `git commit` commands Claude ran in transcripts still on disk; if the user wants their true number, count it from their repos (`git rev-list --count --no-merges --since=YEAR-01-01 HEAD`) and put it here.
    - `copy`: override any joke or the opening hook. Keys are in the `COPY` block at the top of `template/wrapped.html`.
 
 4. **Build.** `python3 scripts/build.py`. Read what it prints and sanity-check the numbers with the user's expectations (date range, top model). If it notes a model with no price, add that model to `pricing.json` and rebuild.
