@@ -68,7 +68,7 @@ const titleCase=s=>s.replace(/\b([A-Z])([A-Z]+)/g,(m,a,b)=>a+b.toLowerCase());
 const CARDS=[
  {key:'tokens',label:'TOKENS',col:P.coral,name:'Token Furnace',cap:D.lotr>=2?'That is The Lord of the Rings, about '+num(nice(D.lotr))+' times over.':'Every single one of them hand-picked. Probably.'},
  {key:'models',label:'MOST VALUABLE MODEL',col:P.lilac,name:'Claude '+MODELS[0].name,cap:MODELS[0].name+' took '+Math.round(MODELS[0].share*100)+'% of every token. '+COPY.model_flavour},
- {key:'cost',label:'THE INVOICE',col:P.gold,name:'The Bill That Never Came',cap:'What this year would have cost at API list prices. '+COPY.cost_flavour},
+ {key:'cost',label:'THE INVOICE',col:P.gold,name:'The Bill That Never Came',cap:(D.estimated?'Roughly what':'What')+' this year would have cost at API list prices. '+COPY.cost_flavour},
  SHIP.length?{key:'build',label:'SHIPPED',col:P.sky,name:'The Shipping Lane',cap:SHIP.length+' '+NOUN.toLowerCase()+' shipped. '+COPY.build_flavour}
   :{key:'build',label:'THE BUILD LOG',col:P.sky,name:'The Build Log',cap:(D.commits>=5?num(D.commits)+' commits and '+num(D.lines)+' lines written. ':num(D.lines)+' lines written across '+num(D.files)+' files. ')+COPY.build_flavour},
  D.night_share>=.01?{key:'night',label:'NIGHT SHIFT',col:P.cobalt,name:'The Night Shift',cap:num(D.night_replies)+' replies landed between midnight and 5am. '+COPY.night_flavour}
@@ -100,11 +100,11 @@ function drawCard(i){const C=CARDS[i],[fc,g]=mk(TW,TH),[mc,m]=mk(TW,TH,1),dark=!
   m.save();m.beginPath();m.roundRect(ax,ay,aw,ah,30);m.clip();m.strokeStyle=grey(dark?.55:.2);m.lineWidth=10;for(let x=-ah;x<aw+ah;x+=44){m.beginPath();m.moveTo(ax+x,ay+ah);m.lineTo(ax+x+ah,ay);m.stroke()}m.restore();
   const wc=C.key==='night'?P.cream:P.ink;      // ink colour inside the window
   g.save();g.beginPath();g.roundRect(ax,ay,aw,ah,30);g.clip();
-  if(C.key==='tokens'){const f=big(D.tokens);const w=F(f[0],ax+40,ay+250,250,{c:wc,foil:.62});F(f[1],ax+40,ay+318,58,{c:wc,ls:4});F('TOKENS',ax+aw-40,ay+318,58,{c:P.cream,al:'right',ls:4});
+  if(C.key==='tokens'){const f=big(D.tokens);const w=F(f[0],ax+40,ay+250,250,{c:wc,foil:.62});const w2=F(f[1],ax+40,ay+318,58,{c:wc,ls:4});F(D.estimated?'TOKENS (EST.)':'TOKENS',ax+aw-40,ay+318,58,{c:P.cream,al:'right',ls:4,maxW:aw-110-w2});
     const n=MON.length,bw=(aw-80-(n-1)*16)/n,mx=PEAKM.v;MON.forEach((mo,j)=>{const h=Math.max(8,200*mo.v/mx),x=ax+40+j*(bw+16);B(x,ay+ah-70-h,bw,h,10,mo===PEAKM?P.cream:P.ink,mo===PEAKM?1:0);F(MFULL[mo.i].slice(0,3).toUpperCase(),x+bw/2,ay+ah-28,24,{c:wc,w:800,al:'center'})})}
   if(C.key==='models'){F(Math.round(MODELS[0].share*100)+'%',ax+40,ay+230,230,{c:wc,foil:.62});F('OF EVERY TOKEN',ax+40,ay+290,40,{c:wc,ls:5,w:800});
     MODELS.forEach((mo,j)=>{const y=ay+330+j*54,w=Math.max(10,(aw-330)*mo.share/MODELS[0].share);F(mo.name,ax+40,y+32,30,{c:wc,w:800,maxW:190});B(ax+240,y+4,w,36,10,j?P.ink:P.cream,j?0:1);F((mo.share*100<1?'<1':Math.round(mo.share*100))+'%',ax+240+w+14,y+33,28,{c:wc,w:800})})}
-  if(C.key==='cost'){F(money(D.cost),ax+aw/2,ay+270,190,{c:wc,al:'center',foil:.62,maxW:aw-70});F('AT API LIST PRICES',ax+aw/2,ay+335,38,{c:wc,al:'center',ls:6,w:800});
+  if(C.key==='cost'){F(money(D.cost),ax+aw/2,ay+270,190,{c:wc,al:'center',foil:.62,maxW:aw-70});F(D.estimated?'ESTIMATE, AT API LIST PRICES':'AT API LIST PRICES',ax+aw/2,ay+335,38,{c:wc,al:'center',ls:6,w:800,maxW:aw-70});
     const tot=MODELS.reduce((a,mo)=>a+(mo.cost||0),0)||1;let x=ax+40;const bwid=aw-80;MODELS.forEach((mo,j)=>{const w=bwid*(mo.cost||0)/tot;B(x,ay+400,Math.max(2,w-6),70,12,[P.ink,P.coral,P.cobalt,P.cream,'#7a6a2a'][j],j===3?1:0);if(w>120){F(mo.name,x+12,ay+510,24,{c:wc,w:800,maxW:w-18});F(money(mo.cost),x+12,ay+544,26,{c:wc,maxW:w-18})}x+=w})}
   if(C.key==='build'&&!SHIP.length){const w=F(num(BIGB[0]),ax+40,ay+210,220,{c:wc,foil:.62,maxW:440});F(BIGB[1],ax+60+w,ay+140,64,{c:wc,maxW:aw-100-w});F('WITH CLAUDE',ax+60+w,ay+206,64,{c:P.cream,maxW:aw-100-w});
     // what Claude's hands were doing, bars to scale
@@ -270,9 +270,9 @@ function overlay(t,wt){o.clearRect(0,0,W,H);
     o.font='700 40px '+FONT;const cw=o.measureText(C.cap).width,ls=wrapLines(o,C.cap,Math.min(900,cw/Math.ceil(cw/900)+70),40,700);ls.forEach((l,j)=>tx(l,540,1590+j*54+e2.y,40,{al:'center',w:700,a:e2.a*v}))});
   // summary
   if(t>SUM){const lt=t-SUM,e=ent(lt,.3);tx(COPY.title,72,190+e.y,104,{a:e.a,ls:1,maxW:640});tx(String(D.year),W-72,190+e.y,104,{a:e.a,c:P.coral,al:'right'});tx((D.name?D.name.toUpperCase()+'  ·  ':'')+'THE FULL SET',72,252+e.y,30,{w:800,ls:6,a:e.a*.85*sm(.5,.9,lt)});
-    const rows=[['Tokens',short(D.tokens)],['API value',money(D.cost)],['Top model',MODELS[0].name],SHIP.length?[NOUN[0]+NOUN.slice(1).toLowerCase()+' shipped',String(SHIP.length)]:[BIGB[1][0]+BIGB[1].slice(1).toLowerCase(),num(BIGB[0])],['Longest streak',D.streak+' days']];const iq=1-Math.max(...insK);
+    const rows=[['Tokens',(D.estimated?'~':'')+short(D.tokens)],['API value',(D.estimated?'~':'')+money(D.cost)],['Top model',MODELS[0].name],SHIP.length?[NOUN[0]+NOUN.slice(1).toLowerCase()+' shipped',String(SHIP.length)]:[BIGB[1][0]+BIGB[1].slice(1).toLowerCase(),num(BIGB[0])],['Longest streak',D.streak+' days']];const iq=1-Math.max(...insK);
     rows.forEach((r,j)=>{const a=sm(1.5+j*.12,1.9+j*.12,lt)*iq,y=1215+j*98;tx(r[0].toUpperCase(),520,y+30,22,{w:800,ls:4,a:a*.65});tx(r[1],1008,y+36,54,{al:'right',a,maxW:j===4?215:250,c:j===1?P.gold:P.cream});rrO(520,y+62,488,2,P.cream,.16*a)});
-    if(D.signoff)tx('- '+D.signoff,520,1730,38,{w:800,a:sm(2.3,2.7,lt)*iq,c:P.lime,maxW:488});tx('From my own Claude Code logs, '+RANGE,540,1806,26,{w:600,al:'center',a:sm(2.6,3,lt)*.7});
+    if(D.signoff)tx('- '+D.signoff,520,1730,38,{w:800,a:sm(2.3,2.7,lt)*iq,c:P.lime,maxW:488});tx('From my own Claude Code logs, '+RANGE+(D.estimated?'. Token figures are estimates.':''),540,1806,26,{w:600,al:'center',a:sm(2.6,3,lt)*.7,maxW:940});
     const ca=sm(2.9,3.3,lt);o.font='800 26px '+FONT;rr(o,150,1832,780,58,29,P.lime,ca);tx('MAKE YOURS  ·  '+D.repo,540,1871,26,{w:800,ls:2,al:'center',a:ca,c:P.ink,maxW:730})}
   // flashes
   const fl=Math.max(t>=RIP?(1-cl((t-RIP)/.3))*.6:0,t>=S[7][0]+1.02?(1-cl((t-S[7][0]-1.02)/.35))*.4:0);if(fl>0){o.globalAlpha=fl;o.fillStyle='#fff';o.fillRect(0,0,W,H);o.globalAlpha=1}

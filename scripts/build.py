@@ -13,6 +13,21 @@ def L(*p, default=None):
         sys.exit(f'Missing {os.path.join(*p)}. Run: python3 scripts/collect.py')
     return json.load(open(f))
 s, P, c = (L('examples', 'sample-stats.json'), L('pricing.json'), L('examples', 'sample-config.json')) if SAMPLE else (L('out', 'stats.json'), L('pricing.json'), L('out', 'config.json', default={}))
+# The whole year. Claude Code deletes old transcripts but keeps the prompts you typed (see collect.py). Where that history
+# reaches further than the transcripts: words, days and streaks come from it exactly, and everything counted from
+# transcripts (tokens, cost, replies, lines...) is scaled up by the share of prompts whose transcript is gone.
+# The page marks those as estimates. Turn it off with {"full_year": false} in config.
+F = s.get('full'); EST = False
+if F and c.get('full_year', True) and F['prompts_with_transcript'] < F['prompts'] * .9:
+    for k in ('said', 'top_words', 'top_phrases', 'top_openers', 'avg_prompt_words', 'shortest_prompts', 'prompts', 'first_day', 'last_day', 'active_days', 'longest_streak'): s[k] = F[k]
+    s['sessions'] = max(s['sessions'], F['sessions'])
+    if F['prompts_with_transcript'] >= 30:
+        EST = True; k = F['prompts'] / F['prompts_with_transcript']; per = s['tokens_total'] / F['prompts_with_transcript']
+        s['by_month'] = [round(a + per * g) for a, g in zip(s['by_month'], F['prompts_gone_by_month'])]
+        for d in [s['tokens'], s['tools']] + list(s['models'].values()):
+            for x in d: d[x] = round(d[x] * k)
+        for x in ('tokens_total', 'replies', 'night_owl_replies', 'hours', 'lines_written', 'files_touched', 'commits', 'agents', 'automated_runs', 'tool_calls', 'mcp_calls'):
+            if x in s: s[x] = round(s[x] * k)
 # optional corrections from config, for numbers you know better than the logs do, e.g. {"overrides": {"commits": 1234}}
 for k, v in (c.get('overrides') or {}).items():
     if k in s and isinstance(v, (int, float)) and not isinstance(v, bool): s[k] = v
@@ -62,7 +77,7 @@ out = {'name': c.get('name', ''), 'signoff': c.get('signoff', ''), 'year': s['ye
  'phrase': phrase, 'phrase_count': ph.get(phrase, 0), 'also_said': also, 'please': s['said']['please'], 'thanks': s['said']['thanks'],
  'persona': cands[0][1], 'persona_line': cands[0][2], 'persona_flavour': cands[0][3],
  'sessions': s['sessions'], 'replies': s['replies'], 'prompts': s['prompts'], 'active_days': s['active_days'], 'streak': s['longest_streak'], 'commits': s['commits'],
- 'lines': s['lines_written'], 'files': s['files_touched'], 'tool_calls': s['tool_calls'], 'hours': s['hours'], 'automated': s['automated_runs'], 'first_day': s['first_day'], 'last_day': s['last_day']}
+ 'lines': s['lines_written'], 'files': s['files_touched'], 'tool_calls': s['tool_calls'], 'hours': s['hours'], 'automated': s['automated_runs'], 'first_day': s['first_day'], 'last_day': s['last_day'], 'estimated': EST}
 tpl = open(os.path.join(ROOT, 'template', 'wrapped.html')).read()
 audio = 'data:audio/mp4;base64,' + base64.b64encode(open(os.path.join(ROOT, 'assets', 'soundtrack.m4a'), 'rb').read()).decode()
 page = tpl.replace('__THREE__', THREE).replace('"__DATA__"', json.dumps(out).replace('<', '\\u003c')).replace('__AUDIO__', audio)
@@ -70,7 +85,7 @@ open(os.path.join(OUT, 'wrapped.html'), 'w').write(page)
 # the Artifact tool wraps a page in its own <html>/<head>/<body>, so that copy is the body content only
 body = re.sub(r'^.*?<head>', '', page, flags=re.S).replace('</head><body>', '').replace('</body></html>', '')
 open(os.path.join(OUT, 'wrapped.artifact.html'), 'w').write(body)
-print(json.dumps({k: out[k] for k in ('year', 'first_day', 'last_day', 'tokens', 'cost', 'persona', 'persona_line', 'phrase', 'phrase_count', 'also_said', 'commits', 'lines', 'hands', 'shipped')}, indent=1))
+print(json.dumps({k: out[k] for k in ('year', 'estimated', 'first_day', 'last_day', 'tokens', 'cost', 'persona', 'persona_line', 'phrase', 'phrase_count', 'also_said', 'commits', 'lines', 'hands', 'shipped')}, indent=1))
 print('models:', ', '.join(f"{m['name']} {round(m['share'] * 100)}%" for m in top))
 if unpriced: print('NOTE: no list price in pricing.json for', ', '.join(unpriced), '- the cost card leaves them out. Add them to pricing.json and rebuild.')
 print('wrote out/wrapped.html and out/wrapped.artifact.html')

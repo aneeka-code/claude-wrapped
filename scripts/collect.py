@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
 """Claude Wrapped: collect usage stats from the Claude Code transcripts on this machine.
-Reads ~/.claude/projects/**/*.jsonl and writes out/stats.json. Nothing leaves the machine.
+Reads ~/.claude/projects/**/*.jsonl (the detailed transcripts) and ~/.claude/history.jsonl (the list of
+prompts you typed, which Claude Code keeps for much longer) and writes out/stats.json. Nothing leaves the machine.
 Usage: python3 scripts/collect.py [year]     (default: the current year)"""
 import json, glob, os, re, sys, collections, datetime as dt
 YEAR = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get('WRAPPED_YEAR', dt.date.today().year))
-root = os.path.join(os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude'), 'projects')
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'out'); os.makedirs(OUT, exist_ok=True)
+CFG = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude'); root = os.path.join(CFG, 'projects')
+OUT = os.path.abspath(os.environ.get('WRAPPED_OUT') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'out')); os.makedirs(OUT, exist_ok=True)
 if not os.path.isdir(root): sys.exit(f'No Claude Code transcripts found at {root}. Is Claude Code installed on this machine?')
 seen = set()
 by_model = collections.defaultdict(lambda: collections.Counter())
 by_day = collections.Counter(); by_hour = collections.Counter(); by_month = collections.Counter(); by_dow = collections.Counter()
 tools = collections.Counter(); sessions = {}; projects = collections.Counter()
 user_msgs = []; stamps = collections.defaultdict(list); lines_written = 0; files_touched = set(); commits = 0; agents = 0
-replies = 0
+replies = 0; all_sids = set()
 def local(ts):
     try: return dt.datetime.fromisoformat(ts.replace('Z', '+00:00')).astimezone()
     except Exception: return None
 for f in glob.glob(root + '/**/*.jsonl', recursive=True):
-    proj = os.path.relpath(f, root).split(os.sep)[0]
+    proj = os.path.relpath(f, root).split(os.sep)[0]; all_sids.add(os.path.basename(f)[:-6])
     try: fh = open(f, errors='ignore')
     except Exception: continue
     for line in fh:
         try: d = json.loads(line)
         except Exception: continue
+        if d.get('sessionId'): all_sids.add(d['sessionId'])
         ts = d.get('timestamp'); t = local(ts) if ts else None
         if not t or t.year != YEAR: continue
         sid = d.get('sessionId')
@@ -86,10 +88,12 @@ user_msgs = [(a, t) for a, t in user_msgs if not isauto(t)]
 out['automated_runs'] = auto; out['prompts'] = len(user_msgs)
 out['active_days'] = len(by_day); days = sorted(by_day)
 out['first_day'] = days[0] if days else None; out['last_day'] = days[-1] if days else None
-best = cur = 0; prev = None
-for x in days:
-    d0 = dt.date.fromisoformat(x); cur = cur + 1 if prev and (d0 - prev).days == 1 else 1; best = max(best, cur); prev = d0
-out['longest_streak'] = best
+def streak(days):
+    best = cur = 0; prev = None
+    for x in days:
+        d0 = dt.date.fromisoformat(x); cur = cur + 1 if prev and (d0 - prev).days == 1 else 1; best = max(best, cur); prev = d0
+    return best
+out['longest_streak'] = streak(days)
 out['busiest_day'] = max(by_day.items(), key=lambda kv: kv[1]) if by_day else None
 out['by_hour'] = [by_hour.get(h, 0) for h in range(24)]; out['by_month'] = [by_month.get(mo, 0) for mo in range(1, 13)]; out['by_dow'] = [by_dow.get(i, 0) for i in range(7)]
 out['night_owl_replies'] = sum(by_hour.get(h, 0) for h in (0, 1, 2, 3, 4))
@@ -99,20 +103,44 @@ out['lines_written'] = lines_written; out['files_touched'] = len(files_touched);
 out['projects'] = len(projects)
 out['top_project_share'] = round(max(projects.values()) / max(1, sum(projects.values())), 3) if projects else 0
 # words and phrases typed by the user
-words = collections.Counter(); grams = collections.Counter(); openers = collections.Counter()
 STOP = set('the a an to of and in is it i you for on that this with be can we do me my so are not as at have or if just but what was from all your will they them then there its it\'s im i\'m dont don\'t'.split())
-for _, txt in user_msgs:
-    w = re.findall(r"[a-z']+", txt.lower())
-    words.update(x for x in w if x not in STOP and len(x) > 2)
-    for n in (2, 3, 4):
-        for i in range(len(w) - n + 1):
-            g = w[i:i + n]
-            if sum(x in STOP for x in g) <= n - 2 or n == 2 and not all(x in STOP for x in g): grams[' '.join(g)] += 1
-    if w: openers[' '.join(w[:2])] += 1
-low = ' \n '.join(t.lower() for _, t in user_msgs)
-out['said'] = {k: len(re.findall(p, low)) for k, p in {'please': r'\bplease\b|\bpls\b', 'thanks': r'\bthanks?\b|\bthank you\b|\bthx\b', 'sorry': r'\bsorry\b', 'fix': r'\bfix\b', 'why': r'\bwhy\b', 'cool': r'\bcool(er)?\b', 'again': r'\bagain\b', 'question_marks': r'\?', 'exclaims': r'!'}.items()}
-out['top_words'] = words.most_common(60); out['top_phrases'] = [(g, c) for g, c in grams.most_common(400) if c >= 4][:160]; out['top_openers'] = openers.most_common(25)
-out['avg_prompt_words'] = round(sum(len(t.split()) for _, t in user_msgs) / max(1, len(user_msgs)), 1)
-out['shortest_prompts'] = collections.Counter(t.strip().lower() for _, t in user_msgs if len(t.strip()) <= 14).most_common(25)
+SAID = {'please': r'\bplease\b|\bpls\b', 'thanks': r'\bthanks?\b|\bthank you\b|\bthx\b', 'sorry': r'\bsorry\b', 'fix': r'\bfix\b', 'why': r'\bwhy\b', 'cool': r'\bcool(er)?\b', 'again': r'\bagain\b', 'question_marks': r'\?', 'exclaims': r'!'}
+def text_stats(msgs):
+    words = collections.Counter(); grams = collections.Counter(); openers = collections.Counter()
+    for _, txt in msgs:
+        w = re.findall(r"[a-z']+", txt.lower())
+        words.update(x for x in w if x not in STOP and len(x) > 2)
+        for n in (2, 3, 4):
+            for i in range(len(w) - n + 1):
+                g = w[i:i + n]
+                if sum(x in STOP for x in g) <= n - 2 or n == 2 and not all(x in STOP for x in g): grams[' '.join(g)] += 1
+        if w: openers[' '.join(w[:2])] += 1
+    low = ' \n '.join(t.lower() for _, t in msgs)
+    return {'said': {k: len(re.findall(p, low)) for k, p in SAID.items()},
+        'top_words': words.most_common(60), 'top_phrases': [(g, c) for g, c in grams.most_common(400) if c >= 4][:160], 'top_openers': openers.most_common(25),
+        'avg_prompt_words': round(sum(len(t.split()) for _, t in msgs) / max(1, len(msgs)), 1),
+        'shortest_prompts': collections.Counter(t.strip().lower() for _, t in msgs if len(t.strip()) <= 14).most_common(25)}
+out.update(text_stats(user_msgs))
+# The whole year. Claude Code deletes old transcripts (cleanupPeriodDays, 30 days by default) but keeps the list of
+# prompts you typed. So words, days and streaks for the full year are exact, and build.py scales the token figures
+# up by how many of those prompts no longer have a transcript.
+H = []
+try:
+    for line in open(os.path.join(CFG, 'history.jsonl'), errors='ignore'):
+        try: d = json.loads(line); t = dt.datetime.fromtimestamp(int(d['timestamp']) / 1000).astimezone()
+        except Exception: continue
+        txt = re.sub(r'\[(Pasted text|Image)[^\]]*\]', ' ', d.get('display') or '').strip()
+        if t.year != YEAR or not txt or txt.startswith('/') or len(txt) >= 1500: continue
+        H.append((t, txt, d.get('sessionId')))
+except OSError: pass
+if H:
+    tdays = set(by_day); has = lambda t, sid: (sid in all_sids) if sid else (t.date().isoformat() in tdays)
+    gone = collections.Counter(t.month for t, _, sid in H if not has(t, sid))
+    alld = sorted(tdays | {t.date().isoformat() for t, _, _ in H})
+    full = text_stats([(t, x) for t, x, _ in H])
+    full.update(prompts=len(H), prompts_with_transcript=len(H) - sum(gone.values()), prompts_gone_by_month=[gone.get(mo, 0) for mo in range(1, 13)],
+        first_day=alld[0], last_day=alld[-1], active_days=len(alld), longest_streak=streak(alld), sessions=len(set(sessions) | {sid for _, _, sid in H if sid}))
+    out['full'] = full
 json.dump(out, open(os.path.join(OUT, 'stats.json'), 'w'), indent=1, default=str)
-print(f"wrote out/stats.json: {out['tokens_total']:,} tokens, {len(out['models'])} models, {out['sessions']} sessions, {out['first_day']} to {out['last_day']}")
+print(f"wrote stats.json: {out['tokens_total']:,} tokens, {len(out['models'])} models, {out['sessions']} sessions, {out['first_day']} to {out['last_day']}")
+if out.get('full'): print(f"prompt history: {out['full']['prompts']:,} prompts, {out['full']['first_day']} to {out['full']['last_day']}; {out['full']['prompts_with_transcript']:,} of them still have a transcript")

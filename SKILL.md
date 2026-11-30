@@ -28,6 +28,7 @@ Run every command from this skill's own folder (the one this file is in). Everyt
    - `name`, `signoff`: shown on the cards and the final screen.
    - `phrase`, `also_said`: the catchphrase and runners-up. Each must appear in `top_phrases`.
    - `shipped`, `shipped_noun`: only if the user wants to list things they shipped this year (for example `["Billing revamp", "Search"]` with noun `"features"`). Leave out for the default Build Log card, which works for everyone, including people who spent the year on one project.
+   - `full_year`: leave it out. Set `false` only if the user wants no estimated figures (see the caveats in the last step).
    - `overrides`: correct a stat the logs undercount, e.g. `{"commits": 1234}`. The logs only see `git commit` commands Claude ran in transcripts still on disk; if the user wants their true number, count it from their repos (`git rev-list --count --no-merges --since=YEAR-01-01 HEAD`) and put it here.
    - `copy`: override any joke or the opening hook. Keys are in the `COPY` block at the top of `template/wrapped.html`.
 
@@ -38,7 +39,9 @@ Run every command from this skill's own folder (the one this file is in). Everyt
 6. **Render the video and image.** `npm install` once, then `node scripts/render.mjs`. It takes a while (it draws every frame at double size for sharpness; `--fast` is roughly three times quicker and still good). Output: `out/claude-wrapped-YEAR.mp4` (1080x1920, with sound) and `out/claude-wrapped-YEAR.png`. It needs Google Chrome and ffmpeg. If ffmpeg is missing, offer to install it, or run `node scripts/render.mjs --image` for the picture and point them at the page's "Save video" button instead.
 
 7. **Check and hand over.** Look at the PNG yourself before you say it is done: text should not be clipped or overlapping. Then give the user the full paths of the page, video and image (offer to copy them to the Desktop), the headline numbers, and these caveats in plain words:
-   - It covers Claude Code on this machine only, for the dates shown on the last screen. Claude Code tidies away old transcripts (the `cleanupPeriodDays` setting), so a short range usually means that, not low usage.
+   - It covers Claude Code on this machine only, for the dates shown on the last screen.
+   - Claude Code deletes detailed transcripts after `cleanupPeriodDays` (30 days by default) but keeps the list of prompts the user typed for much longer. So prompts, catchphrases, active days and streaks are exact for the whole year. Token, cost, reply and line counts for the months whose transcripts are gone are scaled up from the months that remain, and the page marks them as estimates ("EST.", "~"). If `build.py` printed `"estimated": true`, tell the user this in one sentence. `{"full_year": false}` in the config shows only what the transcripts prove.
+   - Offer, do not just do it: setting `"cleanupPeriodDays": 400` in `~/.claude/settings.json` keeps a full year of transcripts, so next year's Wrapped is exact.
    - The dollar figure is what the same tokens would cost at API list prices, not what they paid.
 
 ## Changing things
