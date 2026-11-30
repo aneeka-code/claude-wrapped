@@ -13,7 +13,7 @@ by_model = collections.defaultdict(lambda: collections.Counter())
 by_day = collections.Counter(); by_hour = collections.Counter(); by_month = collections.Counter(); by_dow = collections.Counter()
 tools = collections.Counter(); sessions = {}; projects = collections.Counter()
 user_msgs = []; stamps = collections.defaultdict(list); lines_written = 0; files_touched = set(); commits = 0; agents = 0
-replies = 0; all_sids = set()
+replies = 0; all_sids = set(); sid_tok = collections.Counter()
 def local(ts):
     try: return dt.datetime.fromisoformat(ts.replace('Z', '+00:00')).astimezone()
     except Exception: return None
@@ -45,7 +45,7 @@ for f in glob.glob(root + '/**/*.jsonl', recursive=True):
             row = dict(input=u.get('input_tokens', 0) or 0, output=u.get('output_tokens', 0) or 0, cache_read=u.get('cache_read_input_tokens', 0) or 0, cache_w5=c5, cache_w1=c1)
             tot = sum(row.values())
             if tot == 0: continue
-            by_model[model].update(row); replies += 1
+            by_model[model].update(row); replies += 1; sid_tok[sid] += tot
             by_day[t.date().isoformat()] += tot; by_hour[t.hour] += 1; by_month[t.month] += tot; by_dow[t.weekday()] += 1
             projects[proj] += tot
             for b in m.get('content') or []:
@@ -122,8 +122,10 @@ def text_stats(msgs):
         'shortest_prompts': collections.Counter(t.strip().lower() for _, t in msgs if len(t.strip()) <= 14).most_common(25)}
 out.update(text_stats(user_msgs))
 # The whole year. Claude Code deletes old transcripts (cleanupPeriodDays, 30 days by default) but keeps the list of
-# prompts you typed. So words, days and streaks for the full year are exact, and build.py scales the token figures
-# up by how many of those prompts no longer have a transcript.
+# prompts you typed, with times. So words, days and streaks for the full year are exact. For tokens, build.py works out
+# tokens per working hour from the sessions that still have a transcript and applies it to the hours of those that do not.
+# Working hours: the gap after each prompt, capped at an hour. Of the measures tried (prompts, characters typed, days,
+# shorter caps) this predicted known sessions best.
 H = []
 try:
     for line in open(os.path.join(CFG, 'history.jsonl'), errors='ignore'):
@@ -138,7 +140,16 @@ if H:
     gone = collections.Counter(t.month for t, _, sid in H if not has(t, sid))
     alld = sorted(tdays | {t.date().isoformat() for t, _, _ in H})
     full = text_stats([(t, x) for t, x, _ in H])
-    full.update(prompts=len(H), prompts_with_transcript=len(H) - sum(gone.values()), prompts_gone_by_month=[gone.get(mo, 0) for mo in range(1, 13)],
+    by_s = collections.defaultdict(list)
+    for t, _, sid in H: by_s[sid or 'day:' + t.date().isoformat()].append(t)
+    est = []   # one row per session: working hours by month, and its real token count if the transcript survives (None if gone)
+    for sid, ts in by_s.items():
+        ts.sort(); hrs = collections.Counter()
+        for a, b in zip(ts, ts[1:] + [None]): hrs[a.month] += min((b - a).total_seconds(), 3600) / 3600 if b else 1
+        kept = has(ts[0], None if sid.startswith('day:') else sid)
+        if kept and not sid_tok.get(sid): continue   # counted already, but cannot be tied to one session
+        est.append({'hours': {str(m): round(h, 3) for m, h in hrs.items()}, 'tokens': sid_tok[sid] if kept else None})
+    full.update(prompts=len(H), prompts_with_transcript=len(H) - sum(gone.values()), prompts_gone_by_month=[gone.get(mo, 0) for mo in range(1, 13)], sessions_for_estimate=est,
         first_day=alld[0], last_day=alld[-1], active_days=len(alld), longest_streak=streak(alld), sessions=len(set(sessions) | {sid for _, _, sid in H if sid}))
     out['full'] = full
 json.dump(out, open(os.path.join(OUT, 'stats.json'), 'w'), indent=1, default=str)

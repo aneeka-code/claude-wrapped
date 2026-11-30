@@ -52,7 +52,8 @@ const P={ink:'#16102e',black:'#0b0816',cream:'#fff3dc',coral:'#ff5a3c',lime:'#d7
 const FONT='"Avenir Next","Helvetica Neue",Arial,sans-serif';
 const num=n=>Math.round(n).toLocaleString('en-US'),money=n=>'$'+num(n);
 const short=n=>n>=1e9?(n/1e9).toFixed(1)+'B':n>=1e6?(n/1e6).toFixed(n>=1e8?0:1)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':String(Math.round(n));
-const big=n=>n>=1e9?[(n/1e9).toFixed(1),'BILLION']:n>=1e6?[(n/1e6).toFixed(1),'MILLION']:[num(n),''];
+const big=n=>{const d=v=>v.toFixed(D.estimated&&v>=10?0:1);return n>=1e9?[d(n/1e9),'BILLION']:n>=1e6?[d(n/1e6),'MILLION']:[num(n),'']};
+const tokS=n=>{const b=big(n);return D.estimated?'~'+b[0]+(b[1][0]||''):short(n)};
 const nice=n=>{const p=Math.pow(10,Math.max(0,Math.floor(Math.log10(n))-1));return Math.round(n/p)*p};
 const MFULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MODELS=D.models.slice(0,5),NMODELS=D.models.reduce((a,m)=>a+(/^(\d+) others/.test(m.name)?parseInt(m.name):1),0);
@@ -146,7 +147,7 @@ function drawPack(){const[c,g]=mk(PKW,PKH),[mc,m]=mk(PKW,PKH,1);const gr=g.creat
   for(const[k,a,b]of[[g,P.cream,P.coral],[m,'#fff','#fff']]){txt(k,'AI',0,-30,170,{al:'center',c:a});txt(k,'WRAPPED',0,90,112,{al:'center',c:b,ls:2})}
   txt(g,String(D.year),0,150,40,{al:'center',c:P.cream,ls:14,w:800});g.restore();
   rr(g,PKW/2-190,150,380,64,32,P.lime);rr(m,PKW/2-190,150,380,64,32,'#fff');txt(g,'BOOSTER PACK',PKW/2,194,32,{al:'center',ls:6});
-  txt(g,NC+' CARDS',PKW/2,760,54,{al:'center',c:P.cream,ls:5});txt(g,'contains '+short(D.tokens)+' tokens',PKW/2,818,36,{al:'center',w:700,c:P.ink});
+  txt(g,NC+' CARDS',PKW/2,760,54,{al:'center',c:P.cream,ls:5});txt(g,'contains '+tokS(D.tokens)+' tokens',PKW/2,818,36,{al:'center',w:700,c:P.ink});
   rr(g,PKW/2-215,860,430,60,30,P.ink);txt(g,'★ 1 HOLO RARE GUARANTEED',PKW/2,900,26,{al:'center',c:P.gold,ls:3,w:800});txt(m,'★ 1 HOLO RARE GUARANTEED',PKW/2,900,26,{al:'center',c:'#fff',ls:3,w:800});
   txt(g,(D.name||'').toUpperCase()+'  ·  '+COPY.edition,PKW/2,948,20,{al:'center',w:800,ls:4,c:P.ink,a:.75});
   return[c,mc]}
@@ -270,7 +271,7 @@ function overlay(t,wt){o.clearRect(0,0,W,H);
     o.font='700 40px '+FONT;const cw=o.measureText(C.cap).width,ls=wrapLines(o,C.cap,Math.min(900,cw/Math.ceil(cw/900)+70),40,700);ls.forEach((l,j)=>tx(l,540,1590+j*54+e2.y,40,{al:'center',w:700,a:e2.a*v}))});
   // summary
   if(t>SUM){const lt=t-SUM,e=ent(lt,.3);tx(COPY.title,72,190+e.y,104,{a:e.a,ls:1,maxW:640});tx(String(D.year),W-72,190+e.y,104,{a:e.a,c:P.coral,al:'right'});tx((D.name?D.name.toUpperCase()+'  ·  ':'')+'THE FULL SET',72,252+e.y,30,{w:800,ls:6,a:e.a*.85*sm(.5,.9,lt)});
-    const rows=[['Tokens',(D.estimated?'~':'')+short(D.tokens)],['API value',(D.estimated?'~':'')+money(D.cost)],['Top model',MODELS[0].name],SHIP.length?[NOUN[0]+NOUN.slice(1).toLowerCase()+' shipped',String(SHIP.length)]:[BIGB[1][0]+BIGB[1].slice(1).toLowerCase(),num(BIGB[0])],['Longest streak',D.streak+' days']];const iq=1-Math.max(...insK);
+    const rows=[['Tokens',tokS(D.tokens)],['API value',(D.estimated?'~':'')+money(D.cost)],['Top model',MODELS[0].name],SHIP.length?[NOUN[0]+NOUN.slice(1).toLowerCase()+' shipped',String(SHIP.length)]:[BIGB[1][0]+BIGB[1].slice(1).toLowerCase(),num(BIGB[0])],['Longest streak',D.streak+' days']];const iq=1-Math.max(...insK);
     rows.forEach((r,j)=>{const a=sm(1.5+j*.12,1.9+j*.12,lt)*iq,y=1215+j*98;tx(r[0].toUpperCase(),520,y+30,22,{w:800,ls:4,a:a*.65});tx(r[1],1008,y+36,54,{al:'right',a,maxW:j===4?215:250,c:j===1?P.gold:P.cream});rrO(520,y+62,488,2,P.cream,.16*a)});
     if(D.signoff)tx('- '+D.signoff,520,1730,38,{w:800,a:sm(2.3,2.7,lt)*iq,c:P.lime,maxW:488});tx('From my own Claude Code logs, '+RANGE+(D.estimated?'. Token figures are estimates.':''),540,1806,26,{w:600,al:'center',a:sm(2.6,3,lt)*.7,maxW:940});
     const ca=sm(2.9,3.3,lt);o.font='800 26px '+FONT;rr(o,150,1832,780,58,29,P.lime,ca);tx('MAKE YOURS  ·  '+D.repo,540,1871,26,{w:800,ls:2,al:'center',a:ca,c:P.ink,maxW:730})}

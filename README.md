@@ -75,7 +75,7 @@ Then run `build.py` and `render.mjs` again.
 ## What the numbers mean
 
 - **Scope.** Claude Code on this computer only, for the dates shown on the last screen.
-- **The full year.** Claude Code deletes detailed transcripts after 30 days by default (the `cleanupPeriodDays` setting) but keeps the list of prompts you typed. So prompts, catchphrases, active days and streaks are exact for the whole year. Tokens, cost, replies and lines for the months whose transcripts are gone are scaled up from the months that remain, and the cards mark them as estimates. Want only what the transcripts prove? Put `"full_year": false` in the config. Want next year to be exact? Set `"cleanupPeriodDays": 400` in `~/.claude/settings.json`.
+- **The full year.** Claude Code deletes detailed transcripts after 30 days by default (the `cleanupPeriodDays` setting) but keeps the list of prompts you typed, with times. So prompts, catchphrases, active days and streaks are exact for the whole year. Tokens for sessions whose transcript is gone are estimated from how long you worked in them, using the tokens-per-hour of the sessions that survive; cost, replies and lines are scaled to match. Estimates are rounded, marked on the cards, and `build.py` prints the likely range. Want only what the transcripts prove? Put `"full_year": false` in the config. Want next year to be exact? Set `"cleanupPeriodDays": 400` in `~/.claude/settings.json`.
 - **The dollar figure** is what the same tokens would cost at Anthropic's API list prices (`pricing.json`, a snapshot you can edit). It is not what you paid.
 - **Tokens** include cache reads, which is most of them for everyone.
 - **Commits** are `git commit` commands Claude ran. **Lines written** are lines in files Claude wrote or edited.
