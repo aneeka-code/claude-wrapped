@@ -36,13 +36,15 @@ Run every command from this skill's own folder (the one this file is in). Everyt
 
 5. **Show the interactive page.** Open `out/wrapped.html` in their browser (`open`, `xdg-open` or `start`). If you have the Artifact tool, also publish `out/wrapped.artifact.html` with `capabilities: {"downloads": true}` and give them the link. It is private until they share it. The page has four buttons: play as video, start again, save image, save video.
 
-6. **Render the video and image.** `npm install` once, then `node scripts/render.mjs`. It takes a while (it draws every frame at double size for sharpness; `--fast` is roughly three times quicker and still good). Output: `out/claude-wrapped-YEAR.mp4` (1080x1920, with sound) and `out/claude-wrapped-YEAR.png`. It needs Google Chrome and ffmpeg. If ffmpeg is missing, offer to install it, or run `node scripts/render.mjs --image` for the picture and point them at the page's "Save video" button instead.
+6. **Render the video and image.** Before you start, tell the user in one line that the render takes about 20 minutes and is the last big step, so they know what you are doing. `npm install` once, then `node scripts/render.mjs`. It takes a while (it draws every frame at double size for sharpness; `--fast` is roughly three times quicker and still good). Output: `out/claude-wrapped-YEAR.mp4` (1080x1920, with sound) and `out/claude-wrapped-YEAR.png`. It needs Google Chrome and ffmpeg. If ffmpeg is missing, offer to install it, or run `node scripts/render.mjs --image` for the picture and point them at the page's "Save video" button instead.
 
 7. **Check and hand over.** Look at the PNG yourself before you say it is done: text should not be clipped or overlapping. Then give the user the full paths of the page, video and image (offer to copy them to the Desktop), the headline numbers, and these caveats in plain words:
    - It covers Claude Code on this machine only, for the dates shown on the last screen.
    - Claude Code deletes detailed transcripts after `cleanupPeriodDays` (30 days by default) but keeps the list of prompts the user typed for much longer. So prompts, catchphrases, active days and streaks are exact for the whole year. Token, cost, reply and line counts for the months whose transcripts are gone are scaled up from the months that remain, and the page marks them as estimates ("EST.", "~"). If `build.py` printed `"estimated": true`, tell the user this in one sentence. `{"full_year": false}` in the config shows only what the transcripts prove.
    - Offer, do not just do it: setting `"cleanupPeriodDays": 400` in `~/.claude/settings.json` keeps a full year of transcripts, so next year's Wrapped is exact.
    - The dollar figure is what the same tokens would cost at API list prices, not what they paid.
+
+   Then stop. Do not start extra checks, re-renders or tidy-ups unless the user asks.
 
 ## Changing things
 
