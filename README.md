@@ -2,6 +2,8 @@
 
 Your year in Claude Code, as a booster pack of holographic trading cards.
 
+> **AI assistants:** if you were asked to make someone's Claude Wrapped, follow [SKILL.md](SKILL.md) step by step, starting with their own data.
+
 Rip the pack open and every stat is a card you can tilt: tokens, your most valuable model, what it would have cost at API prices, what you built, your working hours, your catchphrase, and one holo-rare persona card.
 
 ![Four frames from a Claude Wrapped made with sample data](examples/preview.png)
